@@ -27,7 +27,7 @@ int main()
 {
     if (!memory::open_process("notepad.exe"))
     {
-        return {1}; // if the app is dead
+        return { 1 }; // if the app is dead
     }
 
     // get the base address
@@ -58,7 +58,7 @@ int main()
 
     memory::close_process(); 
 
-    return {0};
+    return { 0 };
 }
 ```
 
