@@ -1,4 +1,4 @@
-# Memory Manager
+# MemIO
 
 It's currently **Windows 10 only** if you use anything else you have to update the syscalls used in the code.
 You can find a table to update the syscalls here: [Syscall Table](https://j00ru.vexillium.org/syscalls/nt/64/)
