@@ -23,44 +23,43 @@ Since I'm going for stealth, none of the often monitored & hooked APIs are being
 ### Guide
 ```cpp
 #include "memory.hpp"
-#include "windows.h"
 
-int main()
+int main ( )
 {
-    if (!memory::open_process("notepad.exe"))
+    if ( !memory::open_process( "notepad.exe" ) )
     {
-        return { 1 }; // if the app is dead
+        return{ 1 }; /* the process is dead */
     }
 
-    // get the base address
-    uintptr_t base = memory::get_module_base("notepad.exe");
+    /* base address of the opened process's main executable */
+    uptr base = memory::get_base_address( );
 
-    // read a value    
-    int value = memory::read<int>(base + 0x1234);
+    /* read a value */
+    i32 value = memory::read<i32>( base + 0x1234 );
 
-    // write a value
-    memory::write<int>(base + 0x1234, 42);
+    /* write a value */
+    memory::write<i32>( base + 0x1234, 42 );
 
-    // query info about a address
-    MEMORY_BASIC_INFORMATION mbi{};
-    bool success = memory::query(base + 0x1234, mbi);
+    /* query info about an address */
+    MEMORY_BASIC_INFORMATION mbi{ };
+    bool success = memory::query( base + 0x1234, mbi );
 
-    // change protection flags
+    /* allocate memory */
+    void* mem = memory::allocate( 0x10000, 4096, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE );
+
+    /* change protection flags */
     DWORD old_prot;
-    bool ok = memory::protect((uintptr_t)mem, 4096, PAGE_READONLY, &old_prot);
+    bool ok = memory::protect( uptr( mem ), 4096, PAGE_READONLY, &old_prot );
 
-    // allocate memory
-    void* mem = memory::allocate(0x10000, 4096, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
+    /* read a std::string */
+    std::string text = memory::read_string( base + 0x5678 );
 
-    // read a std::string
-    std::string text = memory::read_string(base + 0x5678);
+    /* write a std::string */
+    memory::write_string( base + 0x5678, "Hello, world!" );
 
-    // write a std::string
-    memory::write_string(base + 0x5678, "Hello, world!");
+    memory::close_process( );
 
-    memory::close_process(); 
-
-    return { 0 };
+    return{ 0 };
 }
 ```
 
