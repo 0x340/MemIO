@@ -17,75 +17,131 @@
 *    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 *    SOFTWARE.
 */
-
 #pragma once
 
+/* headers */
+#include <string>
+#include <string_view>
+#include <cstdint>
+#include <cwchar>
+#include <cwctype>
+#include <cstring>
+#include <array>
+#include <algorithm>
+#include <vector>
+
+/* windows */
 #include <Windows.h>
 #include <TlHelp32.h>
-#include <string>
-#include <cstdint>
-#include <format>
-#include <string_view>
+#include <winternl.h>
+
+/* functions */
+using i8 = signed char;
+using i16 = short;
+using i32 = int;
+using i64 = long long;
+using u8 = unsigned char;
+using u16 = unsigned short;
+using u32 = unsigned int;
+using u64 = unsigned long long;
+using f32 = float;
+using f64 = double;
+using uptr = std::uintptr_t;
+using iptr = std::intptr_t;
+using usize = std::size_t;
 
 using nt_read_fn = NTSTATUS(WINAPI*)(HANDLE, PVOID, PVOID, SIZE_T, PSIZE_T);
 using nt_write_fn = NTSTATUS(WINAPI*)(HANDLE, PVOID, PVOID, SIZE_T, PSIZE_T);
 
 namespace memory
 {
-    bool open_process(std::string_view process_name);
-    void close_process();
+    bool open_process (std::string_view process_name) noexcept;
+    void close_process () noexcept;
 
-    HANDLE get_process_handle(); // can be nullptr
+    HANDLE get_process_handle () noexcept;
 
-    std::uintptr_t get_module_base(std::string_view module_name);
+    uptr get_base_address () noexcept;
 
-    bool query(std::uintptr_t address, MEMORY_BASIC_INFORMATION& out);
-    bool protect(std::uintptr_t address, std::size_t size, unsigned long new_protect, unsigned long* old_protect);
-    void* allocate(std::uintptr_t address, std::size_t size, unsigned long type, unsigned long new_protect);
+    bool query (uptr address, MEMORY_BASIC_INFORMATION& out) noexcept;
+    bool protect (uptr address, usize size, unsigned long new_protect, unsigned long* old_protect) noexcept;
+    void* allocate (uptr address, usize size, unsigned long type, unsigned long new_protect) noexcept;
 
-    std::string read_string(std::uintptr_t address);
-    void write_string(std::uintptr_t address, std::string_view value);
+    std::string read_string (uptr address) noexcept;
+    void write_string (uptr address, std::string_view value) noexcept;
 
-    nt_read_fn  get_read_syscall();
-    nt_write_fn get_write_syscall();
+    nt_read_fn get_read_syscall () noexcept;
+    nt_write_fn get_write_syscall () noexcept;
 
     template<typename T>
-    bool read(std::uintptr_t address, T& out)
+    bool read (uptr address, T& out) noexcept
     {
-        nt_read_fn read_fn = get_read_syscall();
-        
-        if (!read_fn || !get_process_handle())
+        nt_read_fn read_function = get_read_syscall ();
+
+        if (!read_function || !get_process_handle ())
         {
-             return {false};
+            return {false};
         }
-        
-        NTSTATUS status = read_fn(get_process_handle(), reinterpret_cast<PVOID>(address), &out, sizeof(T), nullptr);
-        //
-        return {NT_SUCCESS(status)};
+
+        NTSTATUS status = read_function (get_process_handle (), PVOID (address), &out, sizeof (T), nullptr);
+
+        return {NT_SUCCESS (status)};
     }
+
+    template<typename T>
+    bool write (uptr address, const T& value) noexcept
+    {
+        nt_write_fn write_function = get_write_syscall ();
+
+        if (!write_function || !get_process_handle ())
+        {
+            return {false};
+        }
+
+        NTSTATUS status = write_function (get_process_handle (), PVOID (address), PVOID (const_cast<T*> (&value)), sizeof (T), nullptr);
+
+        return {NT_SUCCESS (status)};
+    }
+
+    template<typename T>
+    T read (uptr address) noexcept
+    {
+        T value{};
+        read (address, value);
+
+        return {value};
+    }
+
+    namespace helper
+    {
+        struct object_attributes_t
+        {
+            ULONG Length;
+            HANDLE RootDirectory;
+            PVOID ObjectName;
+        };
+
+        struct string_t
+        {
+            std::array<u8, 16> Buffer;
+            usize Length;
+            usize Capacity;
+        };
+
+        struct system_process_info_t
+        {
+            ULONG            NextEntryOffset;
+            ULONG            NumberOfThreads;
+            LARGE_INTEGER    WorkingSetPrivateSize;
+            ULONG            HardFaultCount;
+            ULONG            NumberOfThreadsHighWatermark;
+            ULONGLONG        CycleTime;
+            LARGE_INTEGER    CreateTime;
+            LARGE_INTEGER    UserTime;
+            LARGE_INTEGER    KernelTime;
+            UNICODE_STRING   ImageName;
+            KPRIORITY        BasePriority;
+            HANDLE           UniqueProcessId;
+        };
+    } // namespace helper
     
-    template<typename T>
-    bool write(std::uintptr_t address, const T& value)
-    {
-        nt_write_fn write_fn = get_write_syscall();
-        
-        if (!write_fn || !get_process_handle())
-        {
-             return {false};
-        }
-        
-        NTSTATUS status = write_fn(get_process_handle(), reinterpret_cast<PVOID>(address), const_cast<T*>(&value), sizeof(T), nullptr);
-        //
-        return {NT_SUCCESS(status)};
-    }
-
-    template<typename T>
-    T read(std::uintptr_t address)
-    {
-        T val{};
-        read(address, val);
-        //
-        return {val};
-    }
-
 } // namespace memory
