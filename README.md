@@ -37,7 +37,7 @@ int main ( )
         return{ 1 }; /* the process is dead */
     }
 
-    /* base address of the opened process's main executable */
+    /* base address */
     uptr base = memory::get_base_address( );
 
     /* read a value */
@@ -46,14 +46,14 @@ int main ( )
     /* write a value */
     memory::write<i32>( base + 0x1234, 42 );
 
-    /* query info about an address */
+    /* query info */
     MEMORY_BASIC_INFORMATION mbi{ };
     bool success = memory::query( base + 0x1234, mbi );
 
-    /* allocate memory */
+    /* allocate */
     void* mem = memory::allocate( 0x10000, 4096, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE );
 
-    /* change protection flags */
+    /* change protection */
     DWORD old_prot;
     bool ok = memory::protect( uptr( mem ), 4096, PAGE_READONLY, &old_prot );
 
@@ -63,7 +63,7 @@ int main ( )
     /* write a std::string */
     memory::write_string( base + 0x5678, "Hello, world!" );
 
-    memory::close_process( );
+    memory::close_process( ); /* free */
 
     return{ 0 };
 }
