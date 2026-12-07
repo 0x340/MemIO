@@ -7,7 +7,7 @@ Since I'm going for stealth, none of the often monitored & hooked APIs are being
 
 > *Also cuz of modern ACs mostly being kernel nowadays its not really usable against any of them*
 
-**APIs Im avoiding**
+**APIs avoided**
 - ``OpenProcess``
 - ``CloseHandle``
 - ``EnumProcessModules`` / ``EnumProcessModulesEx``
