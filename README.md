@@ -68,4 +68,6 @@ int main ( )
     return{ 0 };
 }
 ```
-*I would appreciate  a star*
+<div align="center">
+  I would appreciate  a star
+</div>
