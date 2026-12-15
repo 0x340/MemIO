@@ -55,58 +55,58 @@ using nt_write_fn = NTSTATUS(WINAPI*)(HANDLE, PVOID, PVOID, SIZE_T, PSIZE_T);
 
 namespace memory
 {
-    bool open_process (std::string_view process_name) noexcept;
-    void close_process () noexcept;
+    bool open_process(std::string_view process_name) noexcept;
+    void close_process() noexcept;
 
-    HANDLE get_process_handle () noexcept;
+    HANDLE get_process_handle() noexcept;
 
-    uptr get_base_address () noexcept;
+    uptr get_base_address() noexcept;
 
-    bool query (uptr address, MEMORY_BASIC_INFORMATION& out) noexcept;
-    bool protect (uptr address, usize size, unsigned long new_protect, unsigned long* old_protect) noexcept;
-    void* allocate (uptr address, usize size, unsigned long type, unsigned long new_protect) noexcept;
+    bool query(uptr address, MEMORY_BASIC_INFORMATION& out) noexcept;
+    bool protect(uptr address, usize size, unsigned long new_protect, unsigned long* old_protect) noexcept;
+    void* allocate(uptr address, usize size, unsigned long type, unsigned long new_protect) noexcept;
 
-    std::string read_string (uptr address) noexcept;
-    void write_string (uptr address, std::string_view value) noexcept;
+    std::string read_string(uptr address) noexcept;
+    void write_string(uptr address, std::string_view value) noexcept;
 
-    nt_read_fn get_read_syscall () noexcept;
-    nt_write_fn get_write_syscall () noexcept;
+    nt_read_fn get_read_syscall() noexcept;
+    nt_write_fn get_write_syscall() noexcept;
 
     template<typename T>
-    bool read (uptr address, T& out) noexcept
+    bool read(uptr address, T& out) noexcept
     {
-        nt_read_fn read_function = get_read_syscall ();
+        nt_read_fn read_function = get_read_syscall();
 
-        if (!read_function || !get_process_handle ())
+        if (!read_function || !get_process_handle())
         {
             return {false};
         }
 
-        NTSTATUS status = read_function (get_process_handle (), PVOID (address), &out, sizeof (T), nullptr);
+        NTSTATUS status = read_function(get_process_handle(), PVOID(address), &out, sizeof(T), nullptr);
 
-        return {NT_SUCCESS (status)};
+        return {NT_SUCCESS(status)};
     }
 
     template<typename T>
-    bool write (uptr address, const T& value) noexcept
+    bool write(uptr address, const T& value) noexcept
     {
-        nt_write_fn write_function = get_write_syscall ();
+        nt_write_fn write_function = get_write_syscall();
 
-        if (!write_function || !get_process_handle ())
+        if (!write_function || !get_process_handle())
         {
             return {false};
         }
 
-        NTSTATUS status = write_function (get_process_handle (), PVOID (address), PVOID (const_cast<T*> (&value)), sizeof (T), nullptr);
+        NTSTATUS status = write_function(get_process_handle(), PVOID(address), PVOID(const_cast<T*>(&value)), sizeof(T), nullptr);
 
-        return {NT_SUCCESS (status)};
+        return {NT_SUCCESS(status)};
     }
 
     template<typename T>
-    T read (uptr address) noexcept
+    T read(uptr address) noexcept
     {
         T value{};
-        read (address, value);
+        read(address, value);
 
         return {value};
     }
